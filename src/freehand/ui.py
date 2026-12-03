@@ -205,13 +205,48 @@ def context_share(agent: Agent) -> float | None:
     return min(1.0, used / window) if window and used else None
 
 
+_BRANCH_CACHE: dict[str, tuple[float, str]] = {}
+
+
+def git_branch(workdir: str | Path) -> str:
+    """The branch *workdir* is on, or "" outside a repository. Reads .git/HEAD directly (a worktree's .git file
+    points at its gitdir), cached for two seconds: the footer redraws on every keystroke, a subprocess per frame
+    would be waste. A detached HEAD shows as its short hash."""
+    key = str(workdir)
+    now = time.monotonic()
+    hit = _BRANCH_CACHE.get(key)
+    if hit and now - hit[0] < 2.0:
+        return hit[1]
+    name = ""
+    try:
+        d = Path(workdir).resolve()
+        for parent in (d, *d.parents):
+            dot = parent / ".git"
+            if dot.is_file():
+                text = dot.read_text(encoding="utf-8", errors="replace").strip()
+                if text.startswith("gitdir:"):
+                    dot = (parent / text[len("gitdir:"):].strip()).resolve()
+            if dot.is_dir():
+                head = (dot / "HEAD").read_text(encoding="utf-8", errors="replace").strip()
+                name = head[len("ref: refs/heads/"):] if head.startswith("ref: refs/heads/") else head[:7]
+                break
+    except OSError:
+        name = ""
+    _BRANCH_CACHE[key] = (now, name)
+    return name
+
+
 def footer_parts(agent: Agent) -> tuple[str, str]:
-    """The footer around its context bar: model and effort before it, cost after."""
+    """The footer around its context bar: model, effort and the git branch (when in a repo) before it, cost after."""
     m, cfg = agent.meta, agent.cfg
     after = []
     if cost_text(agent, long=False) and m.get("cost_usd", 0) >= 0.01:
         after.append(cost_text(agent, long=False))
-    return f"{cfg.get('model')} · {cfg.get('reasoning_effort')}", " · ".join(after)
+    head = f"{cfg.get('model')} · {cfg.get('reasoning_effort')}"
+    branch = git_branch(cfg.get("workdir") or Path.cwd())
+    if branch:
+        head += f" · {branch}"
+    return head, " · ".join(after)
 
 
 def key_text(env: str) -> str:
