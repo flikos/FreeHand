@@ -9,10 +9,12 @@ green, red and amber mean ok, error and warning and nothing else. The rest is in
 """
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
 import time
+from pathlib import Path
 
 import rich._wrap
 from rich.style import Style
@@ -64,6 +66,46 @@ PALETTES: dict[str, dict[str, str]] = {
         "add_bg": "#333F35", "del_bg": "#432F35", "add": "#B7D19E", "del": "#D08792", "band": "#3B4252",
     }, "#EBCB8B #D08770 #BF616A #B48EAD #8FBCBB #88C0D0 #81A1C1 #5E81AC"),
 }
+
+
+def load_user_themes(directory: Path | None = None) -> dict[str, dict[str, str]]:
+    """Palettes a person keeps as <freehand home>/themes/<name>.json, next to the built-in ones.
+
+    The file is {"accent": "#RRGGBB", ..., "spectrum": "#... #... (8 stops)"}: every role of the built-in
+    palettes, plus the logo ribbon; "spectrum" may also be a list of 8 colours. A file is skipped with a note
+    on stderr when it is not valid JSON, misses a role, holds a colour rich cannot parse, or names a built-in
+    theme — a broken theme must not keep the terminal from starting, and built-ins are not shadowed."""
+    from rich.color import Color
+
+    from freehand.runtime import auth
+    folder = directory if directory is not None else auth.home() / "themes"
+    roles = tuple(k for k in PALETTES["dark"] if not re.fullmatch(r"s\d", k))
+    out: dict[str, dict[str, str]] = {}
+    for path in (sorted(folder.glob("*.json")) if folder.is_dir() else []):
+        name = path.stem
+        try:
+            if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", name) or name in PALETTES or name == "auto":
+                raise ValueError("the name is unusable or already taken")
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("not a JSON object")
+            missing = [k for k in roles if k not in data]
+            if missing:
+                raise ValueError(f"missing roles: {', '.join(missing)}")
+            stops = data.get("spectrum")
+            stops = " ".join(stops) if isinstance(stops, list) else stops
+            if not isinstance(stops, str) or len(stops.split()) != 8:
+                raise ValueError("spectrum must be 8 colours")
+            palette = _with_spectrum({k: str(data[k]) for k in roles}, stops)
+            for colour in palette.values():
+                Color.parse(colour)
+            out[name] = palette
+        except Exception as e:  # noqa: BLE001 - a bad file is reported, never fatal
+            print(f"freehand: theme {path.name}: {e}", file=sys.stderr)
+    return out
+
+
+PALETTES.update(load_user_themes())
 
 
 _asked: list[str | None] = []
