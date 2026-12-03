@@ -1337,6 +1337,11 @@ class InputArea:
         flash = time.time() < self.flash_until
         hint: Fragments = [("class:flash", self.flash_text)] if flash and not self.finding else self._hints()
         flash = flash or bool(self.finding)                 # the search's count is never given up either
+        branch_getter = getattr(self.host, "footer_branch", None)
+        branch = branch_getter() if branch_getter else ""
+        suffix = " · " + branch if branch and model.endswith(" · " + branch) else ""
+        head_frags: Fragments = ([("class:dim", "  " + model[:-len(suffix)]), ("class:accent", suffix)]
+                                 if suffix else [("class:dim", "  " + model)])
         pieces = [t for t in tail.split(" · ") if t]
         cost = [t for t in pieces if "$" in t]
         box = [t for t in pieces if "$" not in t]
@@ -1352,7 +1357,7 @@ class InputArea:
             for text in (cost if with_cost else []) + (box if with_box else []):
                 right.append(("class:dim", ("   " if right else "") + text))
             right.append(("", "  "))
-            left: Fragments = [("class:dim", "  " + model)] + ([("", "   ")] + hint if with_hint else [])
+            left: Fragments = head_frags + ([("", "   ")] + hint if with_hint else [])
             return left, right, n, label
 
         for bar, with_cost, with_hint, with_box in ((True, True, True, True), (False, True, True, True),

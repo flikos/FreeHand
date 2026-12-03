@@ -1428,6 +1428,10 @@ class Interactive:
         head, tail = footer_parts(self.agent)
         return head, self.context_level(), tail
 
+    def footer_branch(self) -> str:
+        """The branch the footer shows in the accent colour, "" outside a repository."""
+        return git_branch(self.agent.cfg.get("workdir") or self.cwd)
+
     def interrupt(self) -> None:
         if self.busy:
             self.stopping = True
