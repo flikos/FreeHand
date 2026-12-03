@@ -469,7 +469,7 @@ def _shaded(seg: Segment) -> bool:
 
 def shimmer(text: str, now: float, p: dict[str, str], theme: str) -> list[tuple[str, str]]:
     """*text* with a slow band of light running along it, in the accent's own hue."""
-    return [(f"fg:{c}", ch) for c, ch in zip(meter.shimmer(len(text), now, p, theme == "dark"), text)]
+    return [(f"fg:{c}", ch) for c, ch in zip(meter.shimmer(len(text), now, p, meter.is_dark(p)), text)]
 
 
 # ----------------------------------------------------------------------------------------------------------------- #

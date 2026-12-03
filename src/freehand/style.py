@@ -57,6 +57,12 @@ PALETTES: dict[str, dict[str, str]] = {
         "err": "#CF222E", "warn": "#8F5F00", "code": "#2A5FD1", "shell": "#D92A5E", "str": "#22723F", "num": "#8A5300",
         "add_bg": "#DCF3E0", "del_bg": "#FBE2E0", "add": "#1A7F37", "del": "#CF222E", "band": "#E9E9E4",
     }, "#D49400 #E86A0C #EC3B3B #EC3A7C #C232BE #6B3FF2 #2F6BF0 #0FA3D6"),
+    # Nord (nordtheme.com): cool blue-greys for a dark terminal; the ribbon becomes an aurora in the same hues
+    "nord": _with_spectrum({
+        "accent": "#B48EAD", "text": "#ECEFF4", "dim": "#98A2B3", "rule": "#4C566A", "ok": "#A3BE8C",
+        "err": "#BF616A", "warn": "#EBCB8B", "code": "#88C0D0", "shell": "#8FBCBB", "str": "#A3BE8C", "num": "#EBCB8B",
+        "add_bg": "#333F35", "del_bg": "#432F35", "add": "#B7D19E", "del": "#D08792", "band": "#3B4252",
+    }, "#EBCB8B #D08770 #BF616A #B48EAD #8FBCBB #88C0D0 #81A1C1 #5E81AC"),
 }
 
 
